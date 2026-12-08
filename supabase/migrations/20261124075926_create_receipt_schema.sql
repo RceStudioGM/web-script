@@ -5,7 +5,19 @@ create table if not exists public.receipt_items(id uuid primary key default gen_
 create table if not exists public.sync_logs(id uuid primary key default gen_random_uuid(),source_order_id uuid not null,event_type text not null,status text not null check(status in('SUCCESS','FAILED')),attempts integer not null default 1,error_message text,synced_at timestamptz,created_at timestamptz not null default now());
 create index if not exists receipts_completed_at_idx on public.receipts(completed_at desc);
 create index if not exists receipt_items_receipt_id_idx on public.receipt_items(receipt_id);
-create or replace function public.is_sruputt_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.admin_profiles where id=(select auth.uid()) and role='ADMIN'); $$;
+create or replace function public.is_sruputt_admin()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.admin_profiles
+    where id = (select auth.uid())
+      and role = 'ADMIN'
+  );
+$$;
 alter table public.admin_profiles enable row level security; alter table public.receipts enable row level security; alter table public.receipt_items enable row level security; alter table public.sync_logs enable row level security;
 drop policy if exists "Admin profile self read" on public.admin_profiles;
 create policy "Admin profile self read" on public.admin_profiles for select to authenticated using(id=(select auth.uid()));

@@ -3,8 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type StaffRole = "ADMIN" | "CASHIER" | "PRODUCTION";
 
-const SUPER_ADMIN_ID = "f33ea9f3-7e31-4fd2-baaf-66fee5c80f54";
-
+const SUPER_ADMIN_ID = "9fd8324e-892e-4427-8f16-f72a922ee314";
 export async function requireRole(allowedRoles: StaffRole[]) {
   const supabase = await createClient();
 

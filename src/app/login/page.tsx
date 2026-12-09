@@ -12,14 +12,13 @@ export default async function LoginPage() {
   if (!error && userId) {
     const { data: profile } = await supabase
       .from("admin_profiles")
-      .select("id")
+      .select("role")
       .eq("id", userId)
-      .eq("role", "ADMIN")
       .maybeSingle();
 
-    if (profile) {
-      redirect("/dashboard");
-    }
+    if (profile?.role === "ADMIN") redirect("/dashboard");
+    if (profile?.role === "CASHIER") redirect("/cashier");
+    if (profile?.role === "PRODUCTION") redirect("/production");
   }
 
   return (
@@ -27,9 +26,9 @@ export default async function LoginPage() {
       <section className="login-card">
         <div className="brand-mark">S</div>
         <p className="eyebrow">SRUPUTT STORE</p>
-        <h1>Receipt Admin</h1>
+        <h1>Staff Login</h1>
         <p className="muted">
-          Masuk untuk mengelola arsip transaksi.
+          Masuk sesuai akun dan hak akses masing-masing.
         </p>
         <LoginForm />
       </section>

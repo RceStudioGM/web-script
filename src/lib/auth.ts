@@ -1,30 +1,41 @@
-
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type StaffRole = "ADMIN" | "CASHIER" | "PRODUCTION";
 
+const SUPER_ADMIN_ID = "f33ea9f3-7e31-4fd2-baaf-66fee5c80f54";
+
 export async function requireRole(allowedRoles: StaffRole[]) {
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.getClaims();
-  const claims = data?.claims;
+  const userId = data?.claims?.sub;
 
-  if (error || !claims?.sub) {
-    redirect("/login");
-  }
+  if (error || !userId) redirect("/login");
 
   const { data: profile, error: profileError } = await supabase
     .from("admin_profiles")
     .select("id,full_name,role")
-    .eq("id", claims.sub)
+    .eq("id", userId)
     .maybeSingle();
 
   if (profileError || !profile) {
     redirect("/login?error=profile-not-found");
   }
 
-  if (!allowedRoles.includes(profile.role as StaffRole)) {
+  const role = profile.role as StaffRole;
+  const isSuperAdmin =
+    profile.id === SUPER_ADMIN_ID && role === "ADMIN";
+
+  if (!["ADMIN", "CASHIER", "PRODUCTION"].includes(role)) {
+    redirect("/login?error=unauthorized");
+  }
+
+  if (role === "ADMIN" && !isSuperAdmin) {
+    redirect("/login?error=unauthorized");
+  }
+
+  if (!allowedRoles.includes(role)) {
     redirect("/login?error=unauthorized");
   }
 
@@ -32,7 +43,8 @@ export async function requireRole(allowedRoles: StaffRole[]) {
     supabase,
     profile: {
       ...profile,
-      role: profile.role as StaffRole,
+      role,
+      isSuperAdmin,
     },
   };
 }

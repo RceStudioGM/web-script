@@ -1,8 +1,9 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+
+const SUPER_ADMIN_ID = "f33ea9f3-7e31-4fd2-baaf-66fee5c80f54";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -18,10 +19,7 @@ export default function LoginForm() {
     const supabase = createClient();
 
     const { data, error: loginError } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      await supabase.auth.signInWithPassword({ email, password });
 
     if (loginError || !data.user) {
       setError("Email atau password tidak sesuai.");
@@ -35,24 +33,28 @@ export default function LoginForm() {
       .eq("id", data.user.id)
       .maybeSingle();
 
-    if (
-      profileError ||
-      !profile ||
-      !["ADMIN", "CASHIER", "PRODUCTION"].includes(profile.role)
-    ) {
+    const isSuperAdmin =
+      data.user.id === SUPER_ADMIN_ID &&
+      profile?.role === "ADMIN";
+
+    const isStaff =
+      profile?.role === "CASHIER" ||
+      profile?.role === "PRODUCTION";
+
+    if (profileError || (!isSuperAdmin && !isStaff)) {
       await supabase.auth.signOut();
       setError("Akun tidak memiliki hak akses staff.");
       setBusy(false);
       return;
     }
 
-    const destinations: Record<string, string> = {
-      ADMIN: "/dashboard",
-      CASHIER: "/cashier",
-      PRODUCTION: "/production",
-    };
+    const destination = isSuperAdmin
+      ? "/dashboard"
+      : profile.role === "CASHIER"
+        ? "/cashier"
+        : "/production";
 
-    window.location.href = destinations[profile.role];
+    window.location.href = destination;
   }
 
   return (

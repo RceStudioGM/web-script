@@ -55,7 +55,7 @@ export default async function Dashboard() {
         </div>
       </header>
 
-      <section className="page-heading">
+      <section className="page-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div>
           <p className="eyebrow">OVERVIEW</p>
           <h1>Arsip Transaksi</h1>
@@ -63,6 +63,9 @@ export default async function Dashboard() {
             Riwayat struk yang berhasil disinkronkan.
           </p>
         </div>
+        <Link href="/catalog" className="primary-btn">
+          Manajemen Katalog →
+        </Link>
       </section>
 
       <section className="stats">

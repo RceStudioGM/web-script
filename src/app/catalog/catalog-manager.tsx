@@ -260,7 +260,12 @@ export default function CatalogManager({
               <h2>{event.id ? "Edit Event" : "Tambah Event"}</h2>
               <form className="po-form" onSubmit={(e) => {
                 e.preventDefault();
-                void submit("SAVE_EVENT", { ...event, id: event.id || undefined });
+                const slug = event.slug.trim()
+                  ? event.slug.trim().toLowerCase()
+                  : event.name.trim().toLowerCase()
+                      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+                      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                void submit("SAVE_EVENT", { ...event, slug, id: event.id || undefined });
               }}>
                 <label>Nama event
                   <input required minLength={2} maxLength={150} value={event.name} onChange={(e) => setEvent({ ...event, name: e.target.value })} />

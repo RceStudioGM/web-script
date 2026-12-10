@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Tab = "products" | "events" | "slots";
@@ -49,8 +49,7 @@ export default function CatalogManager({
 }: {
   profileName: string;
 }) {
-  const supabase = createClient();
-
+    const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("products");
   const [data, setData] = useState<CatalogData>(emptyData);
   const [loading, setLoading] = useState(true);

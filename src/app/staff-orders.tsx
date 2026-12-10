@@ -20,6 +20,10 @@ export type IncomingOrder = {
   discount_total: number;
   total_amount: number;
   event_name: string | null;
+  event_date: string | null;
+  po_release_date: string | null;
+  is_preorder: boolean | null;
+  schedule_note: string | null;
   incoming_order_items: {
     id: string;
     product_name: string;
@@ -46,7 +50,15 @@ const idr = (n: number) =>
   }).format(n || 0);
 
 const dateText = (value: string) =>
-  new Date(value).toLocaleString("id-ID");
+  new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+
+const todayWib = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 
 export default function StaffOrders({
   initialOrders,
@@ -75,7 +87,8 @@ export default function StaffOrders({
         id,source_order_id,order_code,customer_name,
         customer_phone,order_created_at,order_status,
         payment_status,total_items,subtotal,discount_total,
-        total_amount,event_name,
+        total_amount,event_name,event_date,po_release_date,
+        is_preorder,schedule_note,
         incoming_order_items(
           id,product_name,quantity,unit_price,
           line_total,is_free_item
@@ -183,6 +196,11 @@ export default function StaffOrders({
         </Link>
 
         <div className="user-area">
+          {mode === "cashier" && (
+            <Link href="/po" className="ghost-btn">
+              Atur PO
+            </Link>
+          )}
           {isSuperAdmin && (
             <Link href="/dashboard" className="ghost-btn">
               Admin
@@ -231,6 +249,10 @@ export default function StaffOrders({
           </div>
         ) : (
           orders.map((order) => {
+            const releaseDate = order.po_release_date || order.event_date;
+            const poLocked = Boolean(
+              order.is_preorder && releaseDate && todayWib() < releaseDate
+            );
             const actions: { label: string; action: Action }[] = [];
 
             if (mode === "cashier") {
@@ -238,15 +260,22 @@ export default function StaffOrders({
                 order.payment_status === "UNPAID" &&
                 order.order_status === "PENDING"
               ) {
-                actions.push(
-                  { label: "Konfirmasi pembayaran", action: "VERIFY_PAYMENT" },
-                  { label: "Batalkan", action: "CANCEL_ORDER" }
-                );
+                if (!poLocked) {
+                  actions.push({
+                    label: "Konfirmasi pembayaran",
+                    action: "VERIFY_PAYMENT",
+                  });
+                }
+                actions.push({
+                  label: "Batalkan",
+                  action: "CANCEL_ORDER",
+                });
               }
             } else {
               if (
                 order.payment_status === "PAID" &&
-                order.order_status === "PENDING"
+                order.order_status === "PENDING" &&
+                !poLocked
               ) {
                 actions.push({
                   label: "Mulai proses",
@@ -256,7 +285,8 @@ export default function StaffOrders({
 
               if (
                 order.payment_status === "PAID" &&
-                ["PENDING", "PROCESSING"].includes(order.order_status)
+                ["PENDING", "PROCESSING"].includes(order.order_status) &&
+                !poLocked
               ) {
                 actions.push({
                   label: "Selesaikan pesanan",
@@ -282,10 +312,45 @@ export default function StaffOrders({
                   </span>
                 </div>
 
+                {order.is_preorder && (
+                  <p className="po-label">PO TERJADWAL</p>
+                )}
+
                 <h3>{order.customer_name}</h3>
                 <p className="muted">
                   {dateText(order.order_created_at)}
                 </p>
+
+                {order.event_name && (
+                  <div className="order-meta">
+                    <span>Event</span>
+                    <strong>{order.event_name}</strong>
+                  </div>
+                )}
+
+                {order.is_preorder && (
+                  <div className="po-schedule">
+                    <strong>
+                      {poLocked
+                        ? "Aksi kasir/produksi terkunci"
+                        : "Jadwal PO telah terbuka"}
+                    </strong>
+                    <span>
+                      {order.schedule_note ||
+                        `Terbuka pada ${releaseDate || "tanggal event"}`}
+                    </span>
+                    {releaseDate && (
+                      <small>
+                        Hari H:{" "}
+                        {new Date(`${releaseDate}T00:00:00+07:00`)
+                          .toLocaleDateString("id-ID", {
+                            dateStyle: "long",
+                            timeZone: "Asia/Jakarta",
+                          })}
+                      </small>
+                    )}
+                  </div>
+                )}
 
                 <div className="order-meta">
                   <span>Pembayaran</span>

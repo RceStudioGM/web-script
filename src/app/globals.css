@@ -124,3 +124,12 @@
     flex: 1 1 100%;
   }
 }
+
+/* SRUPUTT PO UI */
+.po-form{display:grid;gap:13px;margin-top:18px}
+.po-form label{display:grid;gap:7px;font-size:12px;font-weight:700}
+.po-form input:not([type=checkbox]){width:100%;min-height:42px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink)}
+.po-form .po-check{display:flex;align-items:center;gap:9px}
+.po-label{display:inline-block;margin:0 0 12px;padding:6px 10px;border-radius:20px;background:#fff0d8;color:#925b08;font-size:10px;font-weight:800;letter-spacing:.08em}
+.po-schedule{display:grid;gap:5px;margin:12px 0;padding:13px;border:1px solid #f0d8a8;border-radius:11px;background:#fff9ed;color:#80520b;font-size:12px}
+.po-schedule span,.po-schedule small{line-height:1.5}

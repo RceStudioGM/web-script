@@ -143,3 +143,46 @@
 .app-user{display:flex;align-items:center;gap:12px;font-size:12px}
 .app-subnav{display:flex;justify-content:flex-end;padding-top:12px}
 @media(max-width:760px){.app-header{padding:12px 0;gap:12px}.app-tabs{order:3;width:100%;justify-content:stretch}.app-tab{flex:1;padding:11px 8px;font-size:12px}.app-user{margin-left:auto}.app-user>span{display:none}}
+
+
+/* ===== SRUPUTT MOBILE APP NAV ===== */
+@media(max-width:760px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .shell{padding-left:15px;padding-right:15px;padding-bottom:24px}
+  .app-header{min-height:66px;display:flex;flex-wrap:nowrap;gap:8px}
+  .app-header>.brand{min-width:0;font-size:12px;gap:8px}
+  .app-header>.brand small{font-size:7px}
+  .app-header>.brand .brand-mark{width:32px;height:32px}
+  .app-user{margin-left:auto;gap:7px}
+  .app-tabs{
+    position:fixed;z-index:1000;left:0;right:0;bottom:0;
+    width:100%;height:calc(66px + env(safe-area-inset-bottom));
+    padding:7px 12px calc(7px + env(safe-area-inset-bottom));
+    display:flex;justify-content:space-around;align-items:center;
+    gap:8px;border:0;border-top:1px solid var(--line);
+    border-radius:17px 17px 0 0;background:rgba(255,255,255,.97);
+    box-shadow:0 -8px 28px rgba(23,59,58,.10);
+    backdrop-filter:blur(16px)
+  }
+  .app-tab{flex:1;min-height:45px;padding:8px 4px;border-radius:12px;
+    font-size:11px;white-space:nowrap}
+  .app-tab.active{box-shadow:none}
+  .page-heading{padding:25px 0 17px}
+  .page-heading h1{font-size:25px;line-height:1.2}
+  .panel,.stat,.order-card{padding:16px;border-radius:15px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat strong{font-size:21px;overflow-wrap:anywhere}
+  .table-scroll{max-width:100%;overscroll-behavior-x:contain}
+  .po-form input:not([type=checkbox]),.po-form textarea,.po-form select{
+    width:100%;max-width:100%;min-height:45px;font-size:16px
+  }
+  .po-form textarea{border:1px solid var(--line);border-radius:9px;padding:10px}
+  .order-actions{gap:8px}
+  .order-actions button,.order-actions a{min-height:42px}
+}
+@media(max-width:390px){
+  .app-header>.brand{font-size:10px}
+  .app-header>.brand small{letter-spacing:.08em}
+  .app-user .ghost-btn{padding:8px}
+  .stats{grid-template-columns:1fr}
+}

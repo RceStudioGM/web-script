@@ -1,7 +1,7 @@
 
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import LogoutButton from "./logout-button";
+import AppNav from "../app-nav";
 
 const idr = (n: number) =>
   new Intl.NumberFormat("id-ID", {
@@ -40,20 +40,7 @@ export default async function Dashboard() {
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link href="/dashboard" className="brand">
-          <span className="brand-mark small">S</span>
-          <span>
-            SRUPUTT
-            <small>RECEIPT ADMIN</small>
-          </span>
-        </Link>
-
-        <div className="user-area">
-          {profile.full_name}
-          <LogoutButton />
-        </div>
-      </header>
+      <AppNav active="dashboard" profileName={profile.full_name} />
 
       <section className="page-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div>

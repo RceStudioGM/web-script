@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import LogoutButton from "../dashboard/logout-button";
+import AppNav from "../app-nav";
 
 type EventRow = {
   id: string;
@@ -116,18 +116,7 @@ export default function PoManager({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link href="/dashboard" className="brand">
-          <span className="brand-mark small">S</span>
-          <span>SRUPUTT<small>PO SCHEDULE</small></span>
-        </Link>
-        <div className="user-area">
-          <Link href="/cashier" className="ghost-btn">Kasir</Link>
-          {isSuperAdmin && <Link href="/dashboard" className="ghost-btn">Admin</Link>}
-          <span>{profileName}</span>
-          <LogoutButton />
-        </div>
-      </header>
+      <AppNav active="admin" profileName={profileName} />
 
       <section className="page-heading">
         <p className="eyebrow">PENGATURAN PRE-ORDER</p>

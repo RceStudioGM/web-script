@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import LogoutButton from "./dashboard/logout-button";
+import AppNav from "./app-nav";
 
 export type IncomingOrder = {
   id: string;
@@ -184,32 +185,25 @@ export default function StaffOrders({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link href="/" className="brand">
-          <span className="brand-mark small">S</span>
-          <span>
-            SRUPUTT
-            <small>
-              {mode === "cashier" ? "CASHIER" : "PRODUCTION"}
-            </small>
-          </span>
-        </Link>
-
-        <div className="user-area">
-          {mode === "cashier" && (
-            <Link href="/po" className="ghost-btn">
-              Atur PO
-            </Link>
-          )}
-          {isSuperAdmin && (
-            <Link href="/dashboard" className="ghost-btn">
-              Admin
-            </Link>
-          )}
-          <span>{profileName}</span>
-          <LogoutButton />
-        </div>
-      </header>
+      {mode === "cashier" ? (
+        <>
+          <AppNav active="cashier" profileName={profileName} showAdmin={isSuperAdmin} />
+          <div className="app-subnav">
+            <Link href="/po" className="ghost-btn">Atur PO</Link>
+          </div>
+        </>
+      ) : (
+        <header className="topbar">
+          <Link href="/" className="brand">
+            <span className="brand-mark small">S</span>
+            <span>SRUPUTT<small>PRODUCTION</small></span>
+          </Link>
+          <div className="user-area">
+            <span>{profileName}</span>
+            <LogoutButton />
+          </div>
+        </header>
+      )}
 
       <section className="page-heading">
         <p className="eyebrow">SRUPUTT STORE</p>

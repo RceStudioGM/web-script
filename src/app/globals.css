@@ -133,3 +133,13 @@
 .po-label{display:inline-block;margin:0 0 12px;padding:6px 10px;border-radius:20px;background:#fff0d8;color:#925b08;font-size:10px;font-weight:800;letter-spacing:.08em}
 .po-schedule{display:grid;gap:5px;margin:12px 0;padding:13px;border:1px solid #f0d8a8;border-radius:11px;background:#fff9ed;color:#80520b;font-size:12px}
 .po-schedule span,.po-schedule small{line-height:1.5}
+
+/* Main three-tab navigation */
+.app-header{min-height:82px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.app-tabs{display:flex;align-items:center;gap:6px;padding:5px;background:#eaf2ee;border:1px solid var(--line);border-radius:13px}
+.app-tab{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:700;transition:background .15s,color .15s}
+.app-tab:hover{color:var(--teal);background:#fff}
+.app-tab.active{background:var(--teal);color:#fff;box-shadow:0 3px 10px #0e777122}
+.app-user{display:flex;align-items:center;gap:12px;font-size:12px}
+.app-subnav{display:flex;justify-content:flex-end;padding-top:12px}
+@media(max-width:760px){.app-header{padding:12px 0;gap:12px}.app-tabs{order:3;width:100%;justify-content:stretch}.app-tab{flex:1;padding:11px 8px;font-size:12px}.app-user{margin-left:auto}.app-user>span{display:none}}

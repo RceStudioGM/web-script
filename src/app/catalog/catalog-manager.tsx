@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import AppNav from "../app-nav";
 
 type Tab = "products" | "events" | "slots";
 
@@ -168,19 +169,7 @@ export default function CatalogManager({
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">S</div>
-          <div>
-            SRUPUTT
-            <small>CATALOG MANAGEMENT</small>
-          </div>
-        </div>
-        <div className="user-area">
-          <span>{profileName}</span>
-          <a className="ghost-btn" href="/dashboard">Dashboard</a>
-        </div>
-      </header>
+      <AppNav active="admin" profileName={profileName} />
 
       <section className="page-heading">
         <p className="eyebrow">ADMINISTRATOR</p>

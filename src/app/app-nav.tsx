@@ -1,7 +1,7 @@
 import Link from "next/link";
 import LogoutButton from "./dashboard/logout-button";
 
-type ActiveTab = "dashboard" | "admin" | "banner" | "cashier";
+type ActiveTab = "dashboard" | "admin" | "banner" | "promos" | "cashier";
 
 export default function AppNav({
   active,
@@ -16,6 +16,7 @@ export default function AppNav({
     ...(showAdmin ? [{ href: "/dashboard", label: "Dashboard", key: "dashboard" as const }] : []),
     ...(showAdmin ? [{ href: "/catalog", label: "Admin", key: "admin" as const }] : []),
     ...(showAdmin ? [{ href: "/banners", label: "Banner", key: "banner" as const }] : []),
+    ...(showAdmin ? [{ href: "/promos", label: "Promo & Voucher", key: "promos" as const }] : []),
     { href: "/cashier", label: "Kasir", key: "cashier" as const },
   ];
 

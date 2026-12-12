@@ -128,12 +128,37 @@ export default function StaffOrders({
       )
       .subscribe();
 
+    let refreshing = false;
+
+    const refresh = async () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+
+      refreshing = true;
+      try {
+        await loadOrders();
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    // Cadangan Realtime: refresh setiap 5 detik.
     const timer = window.setInterval(() => {
-      void loadOrders();
-    }, 15000);
+      void refresh();
+    }, 5000);
+
+    // Saat pengguna kembali membuka tab, langsung ambil data terbaru.
+    const onFocus = () => void refresh();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
       void supabase.removeChannel(channel);
     };
   }, [loadOrders, mode, supabase]);
@@ -242,7 +267,7 @@ export default function StaffOrders({
           {mode === "cashier" ? "Dashboard Kasir" : "Produksi Pesanan"}
         </h1>
         <p className="muted">
-          Pesanan diperbarui otomatis setiap 15 detik.
+          Pesanan diperbarui otomatis melalui Realtime dan pengecekan cadangan setiap 5 detik.
         </p>
       </section>
 

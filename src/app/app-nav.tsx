@@ -16,8 +16,6 @@ export default function AppNav({
     ...(showAdmin ? [{ href: "/dashboard", label: "Dashboard", key: "dashboard" as const }] : []),
     ...(showAdmin ? [{ href: "/catalog", label: "Admin", key: "admin" as const }] : []),
     ...(showAdmin ? [{ href: "/banners", label: "Banner", key: "banner" as const }] : []),
-    ...(showAdmin ? [{ href: "/banners", label: "Banner", key: "banner" as const }] : []),
-    ...(showAdmin ? [{ href: "/banners", label: "Banner", key: "banner" as const }] : []),
     { href: "/cashier", label: "Kasir", key: "cashier" as const },
   ];
 

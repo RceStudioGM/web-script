@@ -29,9 +29,22 @@ export default function BannerManager({ profileName }: { profileName: string }) 
   const [form, setForm] = useState(blank);
   const [file, setFile] = useState<File | null>(null);
   const [editing, setEditing] = useState<Banner | null>(null);
+  const [savedPreview, setSavedPreview] = useState<Banner | null>(null);
+  const [filePreview, setFilePreview] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!file) {
+      setFilePreview("");
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,21 +54,41 @@ export default function BannerManager({ profileName }: { profileName: string }) 
       .order("sort_order")
       .order("created_at", { ascending: false });
 
-    if (error) setNotice(error.message);
+    if (error) setNotice(`Gagal memuat banner: ${error.message}`);
     else setItems((data ?? []) as Banner[]);
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const previewImage =
+    filePreview ||
+    editing?.image_url ||
+    savedPreview?.image_url ||
+    "";
+
+  const previewTitle =
+    form.title.trim() ||
+    editing?.title ||
+    savedPreview?.title ||
+    "Judul banner kamu";
+
+  const previewAlt =
+    form.alt_text.trim() || "Banner promosi SRUPUTT";
 
   function reset() {
     setEditing(null);
     setForm(blank);
     setFile(null);
+    setSavedPreview(null);
+    setNotice("");
   }
 
   function edit(item: Banner) {
     setEditing(item);
+    setSavedPreview(item);
     setForm({
       title: item.title,
       target_url: item.target_url ?? "/produk",
@@ -64,6 +97,7 @@ export default function BannerManager({ profileName }: { profileName: string }) 
       sort_order: String(item.sort_order),
     });
     setFile(null);
+    setNotice("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -95,7 +129,7 @@ export default function BannerManager({ profileName }: { profileName: string }) 
         });
 
       if (upload.error) {
-        setNotice(upload.error.message);
+        setNotice(`Upload gambar gagal: ${upload.error.message}`);
         setSaving(false);
         return;
       }
@@ -123,50 +157,79 @@ export default function BannerManager({ profileName }: { profileName: string }) 
     };
 
     const result = editing
-      ? await supabase.from("banner_ads").update(payload).eq("id", editing.id)
-      : await supabase.from("banner_ads").insert(payload);
+      ? await supabase.from("banner_ads")
+          .update(payload)
+          .eq("id", editing.id)
+          .select("*")
+          .single()
+      : await supabase.from("banner_ads")
+          .insert(payload)
+          .select("*")
+          .single();
 
     if (result.error) {
-      setNotice(result.error.message);
+      setNotice(`Gagal menyimpan banner: ${result.error.message}`);
 
       if (file) {
         await supabase.storage.from("promotional-banners").remove([imagePath]);
       }
-    } else {
-      if (editing && file && editing.image_path !== imagePath) {
-        await supabase.storage.from("promotional-banners")
-          .remove([editing.image_path]);
-      }
 
-      setNotice("Banner berhasil disimpan.");
-      reset();
-      await load();
+      setSaving(false);
+      return;
     }
 
+    const saved = result.data as Banner;
+    setSavedPreview(saved);
+    setEditing(saved);
+    setFile(null);
+    setForm({
+      title: saved.title,
+      target_url: saved.target_url ?? "/produk",
+      alt_text: saved.alt_text,
+      is_active: saved.is_active,
+      sort_order: String(saved.sort_order),
+    });
+
+    if (file && editing && editing.image_path !== imagePath) {
+      await supabase.storage
+        .from("promotional-banners")
+        .remove([editing.image_path]);
+    }
+
+    setNotice("Banner berhasil disimpan. Preview menampilkan hasil terbaru.");
+    await load();
     setSaving(false);
   }
 
   async function toggle(item: Banner) {
     const { error } = await supabase.from("banner_ads")
-      .update({ is_active: !item.is_active }).eq("id", item.id);
+      .update({ is_active: !item.is_active })
+      .eq("id", item.id);
 
-    setNotice(error?.message ?? "Status banner diperbarui.");
+    setNotice(error
+      ? `Gagal mengubah status: ${error.message}`
+      : "Status banner berhasil diperbarui.");
+
     await load();
   }
 
   async function remove(item: Banner) {
-    if (!window.confirm("Hapus banner beserta gambarnya?")) return;
+    if (!window.confirm(`Hapus banner "${item.title}" beserta gambarnya?`)) return;
 
     const { error } = await supabase.from("banner_ads")
-      .delete().eq("id", item.id);
+      .delete()
+      .eq("id", item.id);
 
     if (error) {
-      setNotice(error.message);
+      setNotice(`Gagal menghapus banner: ${error.message}`);
     } else {
       await supabase.storage.from("promotional-banners")
         .remove([item.image_path]);
+
       setNotice("Banner berhasil dihapus.");
+
       if (editing?.id === item.id) reset();
+      if (savedPreview?.id === item.id) setSavedPreview(null);
     }
 
     await load();
@@ -179,87 +242,126 @@ export default function BannerManager({ profileName }: { profileName: string }) 
       <section className="page-heading">
         <p className="eyebrow">WEBSITE CONTENT</p>
         <h1>Manajemen Banner</h1>
-        <p className="muted">Kelola iklan Website A secara langsung.</p>
+        <p className="muted">
+          Buat banner promosi dan lihat hasilnya sebelum ditampilkan di Website A.
+        </p>
       </section>
 
-      <section className="panel">
-        <h2>{editing ? "Edit Banner" : "Tambah Banner"}</h2>
+      <section className="banner-workspace">
+        <div className="panel banner-editor">
+          <h2>{editing ? "Edit Banner" : "Tambah Banner"}</h2>
+          <p className="muted">Perubahan form akan langsung terlihat di preview.</p>
 
-        <form className="po-form" onSubmit={save}>
-          <label>Nama banner
-            <input required value={form.title}
-              onChange={e => setForm({...form,title:e.target.value})} />
-          </label>
+          <form className="po-form" onSubmit={save}>
+            <label>Nama banner
+              <input required value={form.title}
+                onChange={e => setForm({ ...form, title: e.target.value })} />
+            </label>
 
-          <label>Gambar banner (maksimal 5 MB)
-            <input type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              required={!editing}
-              onChange={e => setFile(e.target.files?.[0] ?? null)} />
-          </label>
+            <label>Gambar banner (maksimal 5 MB)
+              <input type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                required={!editing}
+                onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            </label>
 
-          {editing && !file && (
-            <img src={editing.image_url} alt={editing.alt_text}
-              style={{width:"100%",maxHeight:200,objectFit:"contain"}} />
-          )}
+            <label>Alt text
+              <input value={form.alt_text}
+                onChange={e => setForm({ ...form, alt_text: e.target.value })} />
+            </label>
 
-          <label>Alt text
-            <input value={form.alt_text}
-              onChange={e => setForm({...form,alt_text:e.target.value})} />
-          </label>
+            <label>Link tujuan
+              <input value={form.target_url}
+                onChange={e => setForm({ ...form, target_url: e.target.value })} />
+            </label>
 
-          <label>Link tujuan
-            <input value={form.target_url}
-              onChange={e => setForm({...form,target_url:e.target.value})} />
-          </label>
+            <label>Urutan tampil
+              <input type="number" value={form.sort_order}
+                onChange={e => setForm({ ...form, sort_order: e.target.value })} />
+            </label>
 
-          <label>Urutan tampil
-            <input type="number" value={form.sort_order}
-              onChange={e => setForm({...form,sort_order:e.target.value})} />
-          </label>
+            <label className="po-check">
+              <input type="checkbox" checked={form.is_active}
+                onChange={e => setForm({ ...form, is_active: e.target.checked })} />
+              Aktifkan banner
+            </label>
 
-          <label className="po-check">
-            <input type="checkbox" checked={form.is_active}
-              onChange={e => setForm({...form,is_active:e.target.checked})} />
-            Aktifkan banner
-          </label>
-
-          <div className="order-actions">
-            <button className="primary-btn" disabled={saving}>
-              {saving ? "Menyimpan..." : "Simpan Banner"}
-            </button>
-            <button type="button" className="ghost-btn" onClick={reset}>
-              Reset
-            </button>
-          </div>
-        </form>
-
-        {notice && <p className="order-notice" role="status">{notice}</p>}
-      </section>
-
-      <section className="panel" style={{marginTop:20}}>
-        <h2>Daftar Banner</h2>
-
-        {loading ? <p>Memuat...</p> : items.map(item => (
-          <article key={item.id}
-            style={{padding:"16px 0",borderBottom:"1px solid var(--line)"}}>
-            <img src={item.image_url} alt={item.alt_text}
-              style={{width:"100%",maxHeight:180,objectFit:"contain"}} />
-            <strong>{item.title}</strong>
-            <p className="muted">
-              Urutan {item.sort_order} · {item.is_active ? "Aktif" : "Nonaktif"}
-            </p>
             <div className="order-actions">
-              <button className="secondary-action" onClick={() => edit(item)}>Edit</button>
-              <button className="secondary-action" onClick={() => void toggle(item)}>
-                {item.is_active ? "Nonaktifkan" : "Aktifkan"}
+              <button className="primary-btn" disabled={saving}>
+                {saving ? "Menyimpan..." : "Simpan Banner"}
               </button>
-              <button className="ghost-btn" onClick={() => void remove(item)}>Hapus</button>
+              <button type="button" className="ghost-btn" onClick={reset}>
+                Banner Baru / Reset
+              </button>
             </div>
-          </article>
-        ))}
+          </form>
 
-        {!loading && items.length === 0 && <p>Belum ada banner.</p>}
+          {notice && <p className="order-notice" role="status">{notice}</p>}
+        </div>
+
+        <aside className="panel banner-preview-panel">
+          <div className="banner-preview-heading">
+            <div>
+              <p className="eyebrow">LIVE PREVIEW</p>
+              <h2>Pratinjau Banner</h2>
+            </div>
+            <span className={`banner-preview-status ${form.is_active ? "is-active" : ""}`}>
+              {form.is_active ? "Aktif" : "Nonaktif"}
+            </span>
+          </div>
+
+          <div className="banner-preview-canvas">
+            {previewImage ? (
+              <img src={previewImage} alt={previewAlt} />
+            ) : (
+              <div className="banner-preview-empty">
+                <span>Preview gambar</span>
+                <small>Pilih gambar untuk melihat banner di sini.</small>
+              </div>
+            )}
+          </div>
+
+          <div className="banner-preview-info">
+            <strong>{previewTitle}</strong>
+            <span>Link tujuan: {form.target_url || "Belum diatur"}</span>
+            <span>Urutan: {form.sort_order || "0"}</span>
+          </div>
+
+          <p className="muted banner-preview-note">
+            Preview ini menunjukkan gambar banner yang akan digunakan di Website A.
+          </p>
+        </aside>
+      </section>
+
+      <section className="panel banner-list-panel">
+        <h2>Banner Tersimpan</h2>
+        {loading ? <p>Memuat...</p> : (
+          <div className="banner-saved-grid">
+            {items.map(item => (
+              <article className="banner-saved-item" key={item.id}>
+                <img src={item.image_url} alt={item.alt_text} />
+                <div className="banner-saved-info">
+                  <strong>{item.title}</strong>
+                  <span>
+                    Urutan {item.sort_order} · {item.is_active ? "Aktif" : "Nonaktif"}
+                  </span>
+                </div>
+                <div className="order-actions">
+                  <button className="secondary-action" onClick={() => edit(item)}>
+                    Edit / Preview
+                  </button>
+                  <button className="secondary-action" onClick={() => void toggle(item)}>
+                    {item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                  </button>
+                  <button className="ghost-btn" onClick={() => void remove(item)}>
+                    Hapus
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {!loading && items.length === 0 && <p className="muted">Belum ada banner.</p>}
       </section>
     </main>
   );

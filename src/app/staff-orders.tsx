@@ -175,6 +175,37 @@ export default function StaffOrders({
     setBusy("");
   }
 
+  async function removeCancelledOrder(order: IncomingOrder) {
+    if (!isSuperAdmin || order.order_status !== "CANCELLED") {
+      setNotice("Hanya superadmin yang dapat menghapus pesanan dibatalkan.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Hapus pesanan ${order.order_code} dari Website B? Data pesanan asli di Website A tidak ikut dihapus.`
+    );
+    if (!confirmed) return;
+
+    setBusy(order.source_order_id);
+    setNotice("");
+
+    const { error } = await supabase
+      .from("incoming_orders")
+      .delete()
+      .eq("id", order.id)
+      .eq("order_status", "CANCELLED");
+
+    if (error) {
+      setNotice(`Gagal menghapus ${order.order_code}: ${error.message}`);
+      setBusy("");
+      return;
+    }
+
+    setOrders((current) => current.filter((item) => item.id !== order.id));
+    setNotice(`Pesanan ${order.order_code} berhasil dihapus dari Website B.`);
+    setBusy("");
+  }
+
   const pending = orders.filter(
     (o) => o.order_status === "PENDING"
   ).length;
@@ -387,6 +418,16 @@ export default function StaffOrders({
                         : item.label}
                     </button>
                   ))}
+                  {mode === "cashier" && isSuperAdmin &&
+                    order.order_status === "CANCELLED" && (
+                      <button
+                        className="danger-action"
+                        disabled={busy === order.source_order_id}
+                        onClick={() => void removeCancelledOrder(order)}
+                      >
+                        {busy === order.source_order_id ? "Memproses..." : "Hapus Pesanan"}
+                      </button>
+                    )}
                 </div>
               </article>
             );

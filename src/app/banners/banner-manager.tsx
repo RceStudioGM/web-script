@@ -15,6 +15,25 @@ type Banner = {
   sort_order: number;
 };
 
+type ProductOption = {
+  id: string;
+  name: string;
+  price: number;
+  is_active: boolean;
+};
+
+function productTarget(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return `/produk/${slug}`;
+}
+
 const blank = {
   title: "",
   target_url: "/produk",
@@ -26,6 +45,8 @@ const blank = {
 export default function BannerManager({ profileName }: { profileName: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<Banner[]>([]);
+  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [productError, setProductError] = useState("");
   const [form, setForm] = useState(blank);
   const [file, setFile] = useState<File | null>(null);
   const [editing, setEditing] = useState<Banner | null>(null);
@@ -62,6 +83,47 @@ export default function BannerManager({ profileName }: { profileName: string }) 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProducts() {
+      try {
+        const response = await fetch("/api/promotions", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+          throw new Error(result.error || "Gagal mengambil katalog produk.");
+        }
+
+        if (active) {
+          setProducts(
+            (result.products ?? []).filter(
+              (product: ProductOption) => product.is_active
+            )
+          );
+          setProductError("");
+        }
+      } catch (error) {
+        if (active) {
+          setProductError(
+            error instanceof Error
+              ? error.message
+              : "Daftar produk tidak dapat dimuat."
+          );
+        }
+      }
+    }
+
+    void loadProducts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const previewImage =
     filePreview ||
@@ -270,10 +332,33 @@ export default function BannerManager({ profileName }: { profileName: string }) 
                 onChange={e => setForm({ ...form, alt_text: e.target.value })} />
             </label>
 
-            <label>Link tujuan
-              <input value={form.target_url}
-                onChange={e => setForm({ ...form, target_url: e.target.value })} />
+            <label>Tujuan banner
+              <select
+                value={form.target_url}
+                onChange={e => setForm({ ...form, target_url: e.target.value })}
+              >
+                <option value="/produk">Semua produk</option>
+                {products.map(product => (
+                  <option key={product.id} value={productTarget(product.name)}>
+                    {product.name}
+                  </option>
+                ))}
+                {form.target_url &&
+                  form.target_url !== "/produk" &&
+                  !products.some(
+                    product => productTarget(product.name) === form.target_url
+                  ) && (
+                    <option value={form.target_url}>
+                      Link tersimpan: {form.target_url}
+                    </option>
+                  )}
+              </select>
             </label>
+            {productError && (
+              <p className="order-notice" role="status">
+                Katalog produk belum tersedia: {productError}
+              </p>
+            )}
 
             <label>Urutan tampil
               <input type="number" value={form.sort_order}

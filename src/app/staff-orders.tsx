@@ -100,9 +100,10 @@ export default function StaffOrders({
       .order("order_created_at", { ascending: false })
       .limit(100);
 
-    if (mode === "production") {
-      query = query.eq("payment_status", "PAID");
-    }
+    query = query.eq(
+      "payment_status",
+      mode === "cashier" ? "UNPAID" : "PAID"
+    );
 
     const { data, error } = await query;
 

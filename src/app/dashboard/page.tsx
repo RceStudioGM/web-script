@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import AppNav from "../app-nav";
+import ReceiptArchivePanel from "./receipt-archive-panel";
 
 const idr = (n: number) =>
   new Intl.NumberFormat("id-ID", {
@@ -16,9 +17,9 @@ export default async function Dashboard() {
   const { data, error } = await supabase
     .from("receipts")
     .select(
-      "id,order_code,customer_name,completed_at,total_items,subtotal,discount_total,discount_code,discount_name,total_amount,payment_status"
+      "id,order_code,customer_name,issued_at,completed_at,total_items,subtotal,discount_total,discount_code,discount_name,total_amount,payment_status"
     )
-    .order("completed_at", { ascending: false })
+    .order("issued_at", { ascending: false })
     .limit(100);
 
   const rows = data ?? [];
@@ -54,6 +55,8 @@ export default async function Dashboard() {
           Manajemen Katalog →
         </Link>
       </section>
+
+      <ReceiptArchivePanel />
 
       <section className="stats">
         <article className="stat">
@@ -102,7 +105,7 @@ export default async function Dashboard() {
                 <tr>
                   <th>Kode</th>
                   <th>Pelanggan</th>
-                  <th>Selesai</th>
+                  <th>Diterbitkan</th>
                   <th>Item</th>
                   <th>Subtotal</th>
                   <th>Promo</th>
@@ -127,8 +130,10 @@ export default async function Dashboard() {
                     <td>{r.customer_name}</td>
 
                     <td>
-                      {r.completed_at
-                        ? new Date(r.completed_at).toLocaleString("id-ID")
+                      {r.issued_at
+                        ? new Date(r.issued_at).toLocaleString("id-ID", {
+                            timeZone: "Asia/Jakarta",
+                          })
                         : "-"}
                     </td>
 

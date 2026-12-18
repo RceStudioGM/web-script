@@ -79,13 +79,25 @@ export default async function ReceiptDetail({
           </div>
 
           <div>
-            <span>Selesai</span>
+            <span>Diterbitkan</span>
             <strong>
-              {r.completed_at
-                ? new Date(r.completed_at).toLocaleString("id-ID")
+              {r.issued_at
+                ? new Date(r.issued_at).toLocaleString("id-ID", {
+                    timeZone: "Asia/Jakarta",
+                  })
                 : "-"}
             </strong>
           </div>
+          {r.completed_at && (
+            <div>
+              <span>Pesanan selesai</span>
+              <strong>
+                {new Date(r.completed_at).toLocaleString("id-ID", {
+                  timeZone: "Asia/Jakarta",
+                })}
+              </strong>
+            </div>
+          )}
 
           <div>
             <span>Admin</span>

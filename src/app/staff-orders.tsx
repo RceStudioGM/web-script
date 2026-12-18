@@ -32,6 +32,8 @@ export type IncomingOrder = {
     unit_price: number;
     line_total: number;
     is_free_item: boolean;
+    extra_shot_qty: number;
+    extra_shot_unit_price: number;
   }[];
 };
 
@@ -92,7 +94,7 @@ export default function StaffOrders({
         is_preorder,schedule_note,
         incoming_order_items(
           id,product_name,quantity,unit_price,
-          line_total,is_free_item
+          line_total,is_free_item,extra_shot_qty,extra_shot_unit_price
         )
       `)
       .order("order_created_at", { ascending: false })
@@ -413,6 +415,12 @@ export default function StaffOrders({
                       <span>
                         {item.product_name} × {item.quantity}
                         {item.is_free_item ? " (Gratis)" : ""}
+                        {item.extra_shot_qty > 0 && (
+                          <small className="muted" style={{ display: "block", marginTop: 4 }}>
+                            Extra Shot × {item.extra_shot_qty} per cup
+                            {" · "}{idr(item.extra_shot_unit_price || 5000)} / shot
+                          </small>
+                        )}
                       </span>
                       <strong>{idr(item.line_total)}</strong>
                     </div>

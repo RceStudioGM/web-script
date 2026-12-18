@@ -13,6 +13,7 @@ type Product = {
   price: number;
   image_url: string | null;
   is_active: boolean;
+  extra_shot_enabled: boolean;
 };
 
 type EventItem = {
@@ -64,6 +65,7 @@ export default function CatalogManager({
     price: "",
     image_url: "",
     is_active: true,
+    extra_shot_enabled: false,
   });
 
   const [event, setEvent] = useState({
@@ -139,6 +141,7 @@ export default function CatalogManager({
       price: String(item.price),
       image_url: item.image_url ?? "",
       is_active: item.is_active,
+      extra_shot_enabled: item.extra_shot_enabled === true,
     });
     setTab("products");
   }
@@ -219,25 +222,30 @@ export default function CatalogManager({
                   <input type="checkbox" checked={product.is_active} onChange={(e) => setProduct({ ...product, is_active: e.target.checked })} />
                   Produk aktif
                 </label>
+                <label className="po-check">
+                  <input type="checkbox" checked={product.extra_shot_enabled} onChange={(e) => setProduct({ ...product, extra_shot_enabled: e.target.checked })} />
+                  Izinkan Extra Shot (+Rp5.000 per shot)
+                </label>
                 <div className="order-actions">
                   <button className="primary-btn" disabled={saving}>Simpan Produk</button>
-                  <button type="button" className="ghost-btn" onClick={() => setProduct({ id: "", name: "", description: "", price: "", image_url: "", is_active: true })}>Reset</button>
+                  <button type="button" className="ghost-btn" onClick={() => setProduct({ id: "", name: "", description: "", price: "", image_url: "", is_active: true, extra_shot_enabled: false })}>Reset</button>
                 </div>
               </form>
 
               <div className="table-scroll">
                 <table>
-                  <thead><tr><th>Produk</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead>
+                  <thead><tr><th>Produk</th><th>Harga</th><th>Status</th><th>Extra Shot</th><th>Aksi</th></tr></thead>
                   <tbody>
                     {data.products.map((item) => (
                       <tr key={item.id}>
                         <td>{item.name}</td>
                         <td>Rp {item.price.toLocaleString("id-ID")}</td>
                         <td>{item.is_active ? "Aktif" : "Nonaktif"}</td>
+                        <td>{item.extra_shot_enabled ? "Diizinkan" : "Tidak"}</td>
                         <td><button className="secondary-action" onClick={() => editProduct(item)}>Edit</button></td>
                       </tr>
                     ))}
-                    {data.products.length === 0 && <tr><td colSpan={4}>Belum ada produk.</td></tr>}
+                    {data.products.length === 0 && <tr><td colSpan={5}>Belum ada produk.</td></tr>}
                   </tbody>
                 </table>
               </div>

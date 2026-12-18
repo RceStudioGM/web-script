@@ -13,7 +13,7 @@ export default async function CashierPage() {
       payment_status,total_items,subtotal,discount_total,
       total_amount,event_name,event_date,po_release_date,
       is_preorder,schedule_note,
-      incoming_order_items(id,product_name,quantity,unit_price,line_total,is_free_item)
+      incoming_order_items(id,product_name,quantity,unit_price,line_total,is_free_item,extra_shot_qty,extra_shot_unit_price)
     `)
     .order("order_created_at", { ascending: false })
     .limit(100);

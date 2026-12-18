@@ -100,10 +100,13 @@ export default function StaffOrders({
       .order("order_created_at", { ascending: false })
       .limit(100);
 
-    query = query.eq(
-      "payment_status",
-      mode === "cashier" ? "UNPAID" : "PAID"
-    );
+    if (mode === "cashier") {
+      query = query.or(
+        "payment_status.eq.UNPAID,and(payment_status.eq.PAID,order_status.neq.COMPLETED)"
+      );
+    } else {
+      query = query.eq("payment_status", "PAID");
+    }
 
     const { data, error } = await query;
 
@@ -242,6 +245,16 @@ export default function StaffOrders({
     (o) => o.order_status === "PROCESSING"
   ).length;
 
+  const displayOrders = [...orders].sort((a, b) => {
+    const rank = (o: IncomingOrder) =>
+      o.order_status === "CANCELLED" ? 2 :
+      o.payment_status === "PAID" ? 0 : 1;
+
+    return rank(a) - rank(b) ||
+      new Date(b.order_created_at).getTime() -
+      new Date(a.order_created_at).getTime();
+  });
+
   return (
     <main className="shell">
       {mode === "cashier" ? (
@@ -301,7 +314,7 @@ export default function StaffOrders({
             Belum ada pesanan.
           </div>
         ) : (
-          orders.map((order) => {
+          displayOrders.map((order) => {
             const releaseDate = order.po_release_date || order.event_date;
             const poLocked = Boolean(
               order.is_preorder && releaseDate && todayWib() < releaseDate
@@ -322,6 +335,17 @@ export default function StaffOrders({
                 actions.push({
                   label: "Batalkan",
                   action: "CANCEL_ORDER",
+                });
+              }
+
+              if (
+                order.payment_status === "PAID" &&
+                ["PENDING", "PROCESSING"].includes(order.order_status) &&
+                !poLocked
+              ) {
+                actions.push({
+                  label: "Selesaikan pesanan",
+                  action: "COMPLETE_ORDER",
                 });
               }
             } else {

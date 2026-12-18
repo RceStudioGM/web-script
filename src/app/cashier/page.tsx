@@ -15,7 +15,7 @@ export default async function CashierPage() {
       is_preorder,schedule_note,
       incoming_order_items(id,product_name,quantity,unit_price,line_total,is_free_item,extra_shot_qty,extra_shot_unit_price)
     `)
-    .eq("payment_status", "UNPAID")
+    .or("payment_status.eq.UNPAID,and(payment_status.eq.PAID,order_status.neq.COMPLETED)")
     .order("order_created_at", { ascending: false })
     .limit(100);
 
